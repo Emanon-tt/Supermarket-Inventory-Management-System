@@ -9,6 +9,7 @@ void display();
 void add();
 void cart();
 int cart_menu();
+void display_json();
 
 
 //     char   char  float float  int 
@@ -116,6 +117,38 @@ void display(){
         goods[i].storage);
     }
     fclose(fp); //关闭文件  
+}
+
+//以 JSON 格式输出库存信息，便于 FastAPI 解析
+void display_json(){
+    FILE *fp;
+    struct item temp;
+    int first = 1;
+
+    fp = fopen("goods","r");
+    if(fp == NULL){
+        printf("{\"success\":false,\"error\":\"failed to open goods file\"}\n");
+        return;
+    }
+
+    printf("{\"success\":true,\"goods\":[");
+
+    // 逐条读取商品信息并输出为 JSON 对象数组
+    while(fread(&temp, sizeof(struct item), 1, fp) == 1){
+        if(!first){
+            printf(",");
+        }
+        first = 0;
+        printf("{\"brand\":\"%s\",\"id\":\"%s\",\"in_price\":%.2f,\"out_price\":%.2f,\"storage\":%d}",
+               temp.brand,
+               temp.id,
+               temp.in_price,
+               temp.out_price,
+               temp.storage);
+    }
+
+    printf("]}\n");
+    fclose(fp);
 }
 
 //添加商品
@@ -321,7 +354,16 @@ void checkout(){
 }
 
 
-int main(){
+int main(int argc, char *argv[]){
+    // 当以命令行参数方式调用时，提供机器可读的 JSON 输出模式
+    // 例如： ./supermarket json_list
+    if(argc >= 2){
+        if(strcmp(argv[1], "json_list") == 0){
+            display_json();
+            return 0;
+        }
+    }
+
     printf("******************************************************\n");
     printf("\tWelcome to the SuperMarket Manage System!\n");
     printf("******************************************************\n");
